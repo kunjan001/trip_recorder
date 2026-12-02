@@ -47,7 +47,24 @@ fun AiEvidenceSelectionScreen(
     val voiceRepository = remember { VoiceNoteRepository(context) }
 
     val photos = remember(tripId) {
-        repository.getAllTripPhotos(tripId).sortedBy { it.timestamp }
+        val recordedPhotos = repository.getAllTripPhotos(tripId)
+        // Expense receipts/photos are stored in expense_photos, not trip_photos.
+        // Wrap them as in-memory evidence records so they can be selected, copied,
+        // and linked back to their originating expense without changing the DB schema.
+        val expensePhotos = repository.getExpenses(tripId).flatMap { expense ->
+            expense.photoUris.mapIndexed { index, uri ->
+                TripPhotoRecord(
+                    id = "expense-photo-${expense.id}-$index",
+                    tripId = tripId,
+                    dayNumber = expense.dayNumber,
+                    stopId = expense.stopId,
+                    uri = uri,
+                    timestamp = expense.timestamp,
+                    expenseId = expense.id
+                )
+            }
+        }
+        (recordedPhotos + expensePhotos).sortedBy { it.timestamp }
     }
     val voiceNotes = remember(tripId) {
         voiceRepository.getForTrip(tripId).sortedBy { it.timestamp }
