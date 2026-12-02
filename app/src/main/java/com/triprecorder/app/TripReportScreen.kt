@@ -95,7 +95,7 @@ fun TripReportScreen(
                         trip.endDate?.let { Text("End: ${formatDate(it)}") }
                         Text("Days: ${reconstruction.days.size}")
                         Text("Distance: ${formatDistance(reconstruction.totalDistanceMeters)}")
-                        Text("Photos: ${reconstruction.tripPhotos.size + reconstruction.days.sumOf { it.photos.size }}")
+                        Text("Photos: ${reconstruction.tripPhotos.size + reconstruction.days.sumOf { it.photos.size + it.expenses.sumOf { expense -> expense.photoUris.size } }} (including receipts)")
                         Text("Voice notes: ${reconstruction.tripVoiceNotes.size + reconstruction.days.sumOf { it.voiceNotes.size }}")
                     }
                 }
