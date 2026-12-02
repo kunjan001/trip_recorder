@@ -462,7 +462,8 @@ object AiEvidenceExporter {
             reconstruction = reconstruction,
             photos = photos,
             voiceNotes = voiceNotes,
-            planningDocuments = planningDocuments
+            planningDocuments = planningDocuments,
+            resolver = context.contentResolver
         )
 
         val prompt = AiReportPrompt.build(
@@ -521,7 +522,7 @@ object AiEvidenceExporter {
                 displayName = buildEvidenceFileName(
                     "planning_${index + 1}",
                     0,
-                    document.displayName ?: "planning_document",
+                    document.uri,
                     context.contentResolver
                 ),
                 relativePath = folder
@@ -559,14 +560,15 @@ object AiEvidenceExporter {
         reconstruction: ReconstructedTrip,
         photos: List<TripPhotoRecord>,
         voiceNotes: List<VoiceNoteRecord>,
-        planningDocuments: List<PlanningDocument>
+        planningDocuments: List<PlanningDocument>,
+        resolver: ContentResolver
     ): AiEvidenceManifest {
         val photoNames = photos.mapIndexed { index, photo ->
             buildEvidenceFileName(
                 "photo",
                 index + 1,
                 photo.uri,
-                null
+                resolver
             )
         }
         val voiceNames = voiceNotes.mapIndexed { index, _ ->
@@ -576,8 +578,8 @@ object AiEvidenceExporter {
             buildEvidenceFileName(
                 "planning_${index + 1}",
                 0,
-                document.displayName ?: "planning_document",
-                null
+                document.uri,
+                resolver
             )
         }
 
@@ -590,7 +592,7 @@ object AiEvidenceExporter {
                     "photo",
                     index,
                     photo.uri,
-                    null
+                    resolver
                 )
             },
             fileNameForVoice = { index, _ ->
@@ -600,8 +602,8 @@ object AiEvidenceExporter {
                 buildEvidenceFileName(
                     "planning_$index",
                     0,
-                    document.displayName ?: "planning_document",
-                    null
+                    document.uri,
+                    resolver
                 )
             }
         )
