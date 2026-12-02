@@ -40,7 +40,8 @@ object EvidenceTraceability {
                 latitude = photo.latitude,
                 longitude = photo.longitude,
                 relatedActivityId = photo.activityId,
-                relatedStopId = photo.stopId
+                relatedStopId = photo.stopId,
+                relatedExpenseId = photo.expenseId
             )
         }
 

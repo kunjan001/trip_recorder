@@ -47,7 +47,24 @@ fun AiEvidenceSelectionScreen(
     val voiceRepository = remember { VoiceNoteRepository(context) }
 
     val photos = remember(tripId) {
-        repository.getAllTripPhotos(tripId).sortedBy { it.timestamp }
+        val recordedPhotos = repository.getAllTripPhotos(tripId)
+        // Expense receipts/photos are stored in expense_photos, not trip_photos.
+        // Wrap them as in-memory evidence records so they can be selected, copied,
+        // and linked back to their originating expense without changing the DB schema.
+        val expensePhotos = repository.getExpenses(tripId).flatMap { expense ->
+            expense.photoUris.mapIndexed { index, uri ->
+                TripPhotoRecord(
+                    id = "expense-photo-${expense.id}-$index",
+                    tripId = tripId,
+                    dayNumber = expense.dayNumber,
+                    stopId = expense.stopId,
+                    uri = uri,
+                    timestamp = expense.timestamp,
+                    expenseId = expense.id
+                )
+            }
+        }
+        (recordedPhotos + expensePhotos).sortedBy { it.timestamp }
     }
     val voiceNotes = remember(tripId) {
         voiceRepository.getForTrip(tripId).sortedBy { it.timestamp }
@@ -445,7 +462,8 @@ object AiEvidenceExporter {
             reconstruction = reconstruction,
             photos = photos,
             voiceNotes = voiceNotes,
-            planningDocuments = planningDocuments
+            planningDocuments = planningDocuments,
+            resolver = context.contentResolver
         )
 
         val prompt = AiReportPrompt.build(
@@ -504,7 +522,7 @@ object AiEvidenceExporter {
                 displayName = buildEvidenceFileName(
                     "planning_${index + 1}",
                     0,
-                    document.displayName ?: "planning_document",
+                    document.uri,
                     context.contentResolver
                 ),
                 relativePath = folder
@@ -542,14 +560,15 @@ object AiEvidenceExporter {
         reconstruction: ReconstructedTrip,
         photos: List<TripPhotoRecord>,
         voiceNotes: List<VoiceNoteRecord>,
-        planningDocuments: List<PlanningDocument>
+        planningDocuments: List<PlanningDocument>,
+        resolver: ContentResolver
     ): AiEvidenceManifest {
         val photoNames = photos.mapIndexed { index, photo ->
             buildEvidenceFileName(
                 "photo",
                 index + 1,
                 photo.uri,
-                null
+                resolver
             )
         }
         val voiceNames = voiceNotes.mapIndexed { index, _ ->
@@ -559,8 +578,8 @@ object AiEvidenceExporter {
             buildEvidenceFileName(
                 "planning_${index + 1}",
                 0,
-                document.displayName ?: "planning_document",
-                null
+                document.uri,
+                resolver
             )
         }
 
@@ -573,7 +592,7 @@ object AiEvidenceExporter {
                     "photo",
                     index,
                     photo.uri,
-                    null
+                    resolver
                 )
             },
             fileNameForVoice = { index, _ ->
@@ -583,8 +602,8 @@ object AiEvidenceExporter {
                 buildEvidenceFileName(
                     "planning_$index",
                     0,
-                    document.displayName ?: "planning_document",
-                    null
+                    document.uri,
+                    resolver
                 )
             }
         )

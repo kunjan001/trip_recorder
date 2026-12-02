@@ -69,7 +69,9 @@ object TripReconstructionBuilder {
             val dayStops = stops.filter { it.dayNumber == day.dayNumber }
             val dayExpenses = expenses.filter { it.dayNumber == day.dayNumber }
             val dayPhotos = allPhotos.filter { it.dayNumber == day.dayNumber }
-            val dayVoiceNotes = voiceRepository.getForDayUnattached(tripId, day.dayNumber)
+            // Include every note recorded on this day, including notes attached to
+            // an activity, stop, or expense. Filtering to unattached notes hid evidence.
+            val dayVoiceNotes = allVoiceNotes.filter { it.dayNumber == day.dayNumber }
 
             val durationSummary = TripDurationCalculator.calculateDaySummary(
                 day = day,
@@ -88,6 +90,10 @@ object TripReconstructionBuilder {
                         append(formatDuration(activity.endTime?.minus(activity.startTime) ?: 0L))
                         append(" • GPS ")
                         append(if (activity.trackGps) "ON" else "OFF")
+                        activity.notes?.takeIf { it.isNotBlank() }?.let {
+                            append(" • ")
+                            append(it)
+                        }
                     }
                 )
             }
@@ -97,7 +103,13 @@ object TripReconstructionBuilder {
                     time = stop.startTime,
                     type = ReconstructionEventType.STOP,
                     title = stop.type.name.replace('_', ' '),
-                    detail = formatDuration(stop.endTime?.minus(stop.startTime) ?: 0L)
+                    detail = buildString {
+                        append(formatDuration(stop.endTime?.minus(stop.startTime) ?: 0L))
+                        stop.notes?.takeIf { it.isNotBlank() }?.let {
+                            append(" • ")
+                            append(it)
+                        }
+                    }
                 )
             }
 
@@ -106,7 +118,13 @@ object TripReconstructionBuilder {
                     time = expense.timestamp,
                     type = ReconstructionEventType.EXPENSE,
                     title = expense.type.name,
-                    detail = expense.amount?.let { "₹%.2f".format(it) } ?: "Amount not recorded"
+                    detail = buildString {
+                        append(expense.amount?.let { "₹%.2f".format(it) } ?: "Amount not recorded")
+                        expense.notes?.takeIf { it.isNotBlank() }?.let {
+                            append(" • ")
+                            append(it)
+                        }
+                    }
                 )
             }
 
@@ -136,12 +154,9 @@ object TripReconstructionBuilder {
             trip = trip,
             days = reconstructedDays,
             tripPhotos = allPhotos.filter { it.dayNumber == null },
-            tripVoiceNotes = allVoiceNotes.filter {
-                it.dayNumber == null &&
-                        it.activityId == null &&
-                        it.stopId == null &&
-                        it.expenseId == null
-            },
+            // Trip-level notes may also be attached to an activity, stop, or expense.
+            // Keep them in the trip-level collection so they remain visible in reports.
+            tripVoiceNotes = allVoiceNotes.filter { it.dayNumber == null },
             totalDistanceMeters = repository.getDistanceMeters(tripId),
             expenseSummary = buildExpenseSummary(expenses, repository.getDistanceMeters(tripId))
         )

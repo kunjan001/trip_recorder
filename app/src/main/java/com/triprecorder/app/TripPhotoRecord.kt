@@ -10,5 +10,7 @@ data class TripPhotoRecord(
     val timestamp: Long,
     val photoTimestamp: Long? = null,
     val latitude: Double? = null,
-    val longitude: Double? = null
+    val longitude: Double? = null,
+    // Set only for in-memory evidence records synthesized from an expense receipt/photo.
+    val expenseId: String? = null
 )

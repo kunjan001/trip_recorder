@@ -58,6 +58,7 @@ object TripExport {
             appendLine("Activity time: ${formatDuration(day.durationSummary.activityDurationMillis)}")
             appendLine("Stop time: ${formatDuration(day.durationSummary.stopDurationMillis)}")
             appendLine("Photos: ${day.photos.size}")
+            appendLine("Expense receipt photos: ${day.expenses.sumOf { it.photoUris.size }}")
             appendLine("Voice notes: ${day.voiceNotes.size}")
 
             day.events.forEach { event ->
@@ -341,7 +342,7 @@ object TripExport {
             lines += "Distance: ${formatDistance(day.distanceMeters)}"
             lines += "Elapsed: ${formatDuration(day.durationSummary.dayDurationMillis)}"
             lines += "Estimated driving: ${formatDuration(day.durationSummary.estimatedDrivingDurationMillis)}"
-            lines += "Activities: ${day.activities.size}, Stops: ${day.stops.size}, Photos: ${day.photos.size}, Voice notes: ${day.voiceNotes.size}"
+            lines += "Activities: ${day.activities.size}, Stops: ${day.stops.size}, Photos: ${day.photos.size}, Receipt photos: ${day.expenses.sumOf { it.photoUris.size }}, Voice notes: ${day.voiceNotes.size}"
             day.events.forEach { event ->
                 lines += "${formatTime(event.time)}  ${event.title}${event.detail?.let { " — $it" } ?: ""}"
             }
